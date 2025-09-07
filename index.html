@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maquete Interativa — 5G no Agro (Comparativo)</title>
+  <meta name="description" content="Maquete interativa comparando Sem 5G vs Com 5G no agronegócio, com hotspots, métricas, slider de Antes/Depois e animações." />
+  <style>
+    /*
+      ————————————————————————————————————————————————————————————————
+      MAQUETE INTERATIVA — 5G NO AGRO (SEM 5G x COM 5G)
+      • Single-file, responsivo, acessível e sem dependências externas
+      • Slider de comparação, hotspots clicáveis, métricas com animação
+      • Paleta com destaque #9952b5 (preferência do cliente)
+      ————————————————————————————————————————————————————————————————
+    */
+
+    :root{
+      /* Cores base (modo claro) */
+      --bg: #0f0f14;            /* fundo app */
+      --surface: #16161d;       /* cartões */
+      --surface-2: #1c1c26;     /* variantes */
+      --text: #e7e7ee;          /* texto primário */
+      --text-dim: #b8b8c7;      /* texto secundário */
+      --accent: #9952b5;        /* roxo pedido */
+      --accent-2: #66d4a4;      /* verde para sucesso */
+      --danger: #ff7171;        /* vermelho p/ perda */
+      --warning: #ffd166;       /* amarelo */
+      --ok: #6ee7ff;            /* azul claro */
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 18px;
+      --radius-lg: 22px;
+      --field: #121219;
+    }
+
+    *{ box-sizing: border-box }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 70% -10%, rgba(153,82,181,.2), transparent 50%),
+                  radial-gradient(900px 700px at -10% 120%, rgba(102,212,164,.12), transparent 55%),
+                  var(--bg);
+      letter-spacing:.2px;
+    }
+
+    /* Layout principal */
+    .app{
+      display:grid;
+      grid-template-rows: auto 1fr;
+      min-height:100dvh;
+      gap:18px;
+      padding: 18px min(4vw,28px) 28px;
+    }
+
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:16px; padding: 14px 18px; background: color-mix(in oklab, var(--surface), black 6%);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      position: sticky; top: 12px; z-index: 40;
+    }
+    .brand{ display:flex; align-items:center; gap:14px }
+    .logo{ width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:
+      conic-gradient(from 210deg, var(--accent) 0 35%, transparent 35% 100%),
+      radial-gradient(38px 38px at 70% 30%, rgba(255,255,255,.2), transparent),
+      var(--surface-2);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), 0 8px 18px rgba(153,82,181,.25);
+    }
+    .brand h1{ font-size: clamp(16px, 2vw, 20px); margin:0 }
+    .brand p{ margin:0; color: var(--text-dim); font-size: 12.5px }
+
+    .header-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+    .btn{
+      -webkit-tap-highlight-color: transparent;
+      appearance:none; border:0; cursor:pointer; user-select:none; position:relative;
+      padding: 10px 14px; border-radius: 12px; background: var(--surface-2);
+      color: var(--text); box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.06);
+      transition: transform .12s ease, background .2s ease, border-color .2s ease;
+      display:inline-flex; align-items:center; gap:10px;
+    }
+    .btn:hover{ transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{ background: linear-gradient(180deg, color-mix(in oklab, var(--accent), white 8%), var(--accent)); border-color: rgba(255,255,255,.1); }
+    .btn.ghost{ background: transparent; border-color: rgba(255,255,255,.12) }
+    .btn.small{ padding: 8px 11px; font-size: 13px }
+
+    .layout{
+      display:grid; gap:18px; grid-template-columns: 1.2fr .8fr; align-items:start;
+    }
+
+    /* Painel da cena */
+    .stage{
+      background: color-mix(in oklab, var(--surface), black 4%);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-lg);
+      overflow:hidden; box-shadow: var(--shadow);
+      position:relative; isolation:isolate;
+    }
+
+    .stage-header{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding: 12px 14px; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .stage-title{ display:flex; align-items:center; gap:10px; font-weight:600 }
+    .legend{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+    .pill{ padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04) }
+
+    .viewport{
+      position:relative; width:100%; aspect-ratio: 16/9; background: #0b0d0f;
+      overflow:hidden; --split: 50%;
+    }
+
+    /* Fundo: paisagem da fazenda como SVG estilizado (duas camadas) */
+    .layer{ position:absolute; inset:0; }
+    .layer svg{ width:100%; height:100%; display:block; }
+
+    .layer.before{ /* SEM 5G */ }
+    .layer.after{ /* COM 5G - revelada pelo slider */
+      clip-path: polygon(0 0, var(--split) 0, var(--split) 100%, 0 100%);
+      pointer-events: none; /* hotspots próprios em container */
+    }
+
+    /* Hotspots */
+    .hotspots{ position:absolute; inset:0; pointer-events:none; }
+    .hotspot{
+      position:absolute; transform: translate(-50%, -50%);
+      pointer-events:auto; background: rgba(25,25,36,.75);
+      border:1px solid rgba(255,255,255,.14); color: var(--text);
+      padding: 8px 10px; border-radius: 12px; display:flex; align-items:center; gap:8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.35);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      transition: transform .12s ease, background .2s ease, border-color .2s ease;
+      font-size: 13px;
+    }
+    .hotspot[data-side="after"]{ outline: 1px dashed rgba(102,212,164,.5); }
+    .hotspot:hover{ transform: translate(-50%,-50%) translateY(-1px); }
+    .hotspot i{ width:16px; height:16px; display:inline-block; }
+
+    /* Slider de comparação */
+    .compare{
+      position:absolute; inset: 0; pointer-events:none;
+    }
+    .handle{ position:absolute; top:0; bottom:0; width:2px; background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.05)); left: var(--split); transform: translateX(-1px); }
+    .knob{
+      position:absolute; left: var(--split); top:50%; transform: translate(-50%,-50%);
+      pointer-events:auto; cursor: ew-resize;
+      width: 44px; height: 44px; border-radius:999px; display:grid; place-items:center;
+      background: radial-gradient(20px 20px at 50% 35%, rgba(255,255,255,.2), rgba(255,255,255,.04)), var(--surface-2);
+      border: 1px solid rgba(255,255,255,.2); box-shadow: var(--shadow);
+    }
+    .range{ position:absolute; inset:0; opacity:0; pointer-events:auto; }
+
+    .compare-label{
+      position:absolute; top:12px; padding:6px 10px; font-size:12px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background: rgba(10,10,16,.6);
+    }
+    .label-left{ left:12px }
+    .label-right{ right:12px }
+
+    /* Painel lateral com métricas */
+    .panel{
+      background: color-mix(in oklab, var(--surface), black 4%);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 14px; position:relative; overflow:hidden;
+    }
+
+    .panel h2{ margin: 6px 6px 10px; font-size: 16px }
+    .metrics{ display:grid; gap:10px }
+    .metric{ background: var(--surface-2); border-radius: 14px; padding: 12px; border:1px solid rgba(255,255,255,.06) }
+    .metric-header{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px }
+    .metric-title{ display:flex; align-items:center; gap:8px }
+    .metric-title .dot{ width:10px; height:10px; border-radius:999px; display:inline-block }
+    .value{ font-weight:700 }
+    .delta{ font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.06) }
+    .delta.pos{ color: var(--accent-2); background: rgba(102,212,164,.08) }
+    .delta.neg{ color: var(--danger); background: rgba(255,113,113,.08) }
+
+    .bars{ display:grid; gap:6px; margin-top:6px }
+    .bar{ height:9px; background: rgba(255,255,255,.06); border-radius:999px; position:relative; overflow:hidden }
+    .bar .fill{ position:absolute; inset:0 0 0 auto; width:0; background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent), white 20%)); border-radius:999px; transition: width .7s cubic-bezier(.2,.7,.2,1) }
+    .bar .fill.green{ background: linear-gradient(90deg, var(--accent-2), color-mix(in oklab, var(--accent-2), white 20%)); }
+
+    .panel-actions{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap }
+
+    .footer{ color: var(--text-dim); font-size:12px; margin-top:10px }
+
+    /* Modal de detalhes dos hotspots */
+    dialog.modal{
+      width:min(720px, 92vw); background: color-mix(in oklab, var(--surface), black 3%);
+      color:var(--text); border:1px solid rgba(255,255,255,.08); border-radius: 16px;
+      box-shadow: 0 30px 60px rgba(0,0,0,.55); padding:0; overflow:hidden;
+    }
+    .modal header{ position:sticky; inset:auto 0 0 0; border-radius:0; box-shadow:none; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)); }
+    .modal .content{ padding: 14px 18px 18px; display:grid; gap:12px }
+    .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px }
+    .card{ background: var(--surface-2); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:12px }
+    .table{ width:100%; border-collapse:separate; border-spacing:0 6px; font-size:14px }
+    .table td{ padding:8px 10px; background: color-mix(in oklab, var(--surface), black 6%); border:1px solid rgba(255,255,255,.06) }
+    .table td:first-child{ border-radius:8px 0 0 8px }
+    .table td:last-child{ border-radius:0 8px 8px 0; text-align:right }
+
+    /* Responsividade */
+    @media (max-width: 1020px){
+      .layout{ grid-template-columns: 1fr; }
+      .panel{ order: 2; }
+      .stage{ order: 1; }
+    }
+
+    /* Ícones minimalistas (SVG via .icon) */
+    .icon{ width:16px; height:16px; display:inline-block; }
+
+    /* Tooltip simples */
+    [data-tip]{ position:relative }
+    [data-tip]:hover::after{
+      content: attr(data-tip);
+      position:absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,.7); color:#fff; border-radius:8px; padding:6px 8px; font-size:12px; white-space:nowrap; pointer-events:none;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header aria-label="Barra superior">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <!-- Sinal 5G estilizado -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 17a9 9 0 0 1 18 0" stroke="#66d4a4" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M6 17a6 6 0 0 1 12 0" stroke="#e7e7ee" opacity=".6" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="12" cy="17" r="1.8" fill="#9952b5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Maquete Interativa — 5G no Agro</h1>
+          <p>Comparativo <strong>Sem 5G</strong> × <strong>Com 5G</strong> com hotspots e métricas</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn ghost small" id="btnTour" data-tip="Guia rápido">👋 Tour</button>
+        <button class="btn ghost small" id="btnReset" data-tip="Voltar ao estado inicial">↩︎ Reset</button>
+        <button class="btn primary small" id="btnFullscreen" data-tip="Entrar em tela cheia">⤢ Tela cheia</button>
+      </div>
+    </header>
+
+    <main class="layout" aria-label="Área principal">
+      <!-- PAINEL DA CENA / SLIDER -->
+      <section class="stage" aria-label="Fazenda comparativa">
+        <div class="stage-header">
+          <div class="stage-title">🧭 Arraste o controle para comparar</div>
+          <div class="legend">
+            <span class="pill">Sem 5G</span>
+            <span class="pill" style="background: rgba(102,212,164,.12); border-color: rgba(102,212,164,.45)">Com 5G</span>
+          </div>
+        </div>
+
+        <div class="viewport" id="viewport" aria-live="polite">
+          <!-- CAMADA SEM 5G -->
+          <div class="layer before" aria-label="Cenário sem 5G">
+            <!-- Paisagem base (sem 5G) -->
+            <svg viewBox="0 0 1600 900" role="img" aria-label="Fazenda sem 5G">
+              <defs>
+                <linearGradient id="skyA" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#1a2230"/>
+                  <stop offset="100%" stop-color="#0b0f14"/>
+                </linearGradient>
+                <linearGradient id="fieldA" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#2a3a2f"/>
+                  <stop offset="100%" stop-color="#1b261f"/>
+                </linearGradient>
+              </defs>
+              <rect width="1600" height="900" fill="url(#skyA)"/>
+              <g opacity=".85">
+                <rect y="520" width="1600" height="380" fill="url(#fieldA)"/>
+                <!-- Talhões simples -->
+                <g stroke="#2b3a33" stroke-width="3" opacity=".6">
+                  <path d="M0 620 L1600 560"/>
+                  <path d="M0 700 L1600 640"/>
+                  <path d="M0 780 L1600 720"/>
+                </g>
+              </g>
+              <!-- Irrigador simples -->
+              <g id="irrigA" transform="translate(260,620)">
+                <rect x="-120" y="0" width="240" height="10" fill="#696969"/>
+                <circle cx="-100" cy="-5" r="3" fill="#80a0ff" opacity=".7"/>
+                <circle cx="-50" cy="-6" r="3" fill="#80a0ff" opacity=".6"/>
+                <circle cx="0" cy="-7" r="3" fill="#80a0ff" opacity=".5"/>
+                <circle cx="50" cy="-6" r="3" fill="#80a0ff" opacity=".6"/>
+                <circle cx="100" cy="-5" r="3" fill="#80a0ff" opacity=".7"/>
+              </g>
+              <!-- Trator manual -->
+              <g id="tractorA" transform="translate(980,680)">
+                <rect x="-40" y="-20" width="80" height="40" rx="6" fill="#6c7a86"/>
+                <rect x="-10" y="-42" width="40" height="22" rx="4" fill="#41515d"/>
+                <circle cx="-25" cy="22" r="18" fill="#222"/>
+                <circle cx="35" cy="22" r="18" fill="#222"/>
+              </g>
+              <!-- Armazém -->
+              <g id="warehouseA" transform="translate(1370,520)">
+                <rect x="-80" y="-60" width="160" height="120" fill="#3b2d2d"/>
+                <polygon points="-90,-60 0,-110 90,-60" fill="#2b1f1f"/>
+                <rect x="-20" y="0" width="40" height="60" fill="#231616"/>
+              </g>
+              <!-- Sem drones / Sem torre 5G -->
+            </svg>
+            <!-- Hotspots SEM 5G (posições em %) -->
+            <div class="hotspots" aria-hidden="false">
+              <button class="hotspot" data-key="tractor" style="left:61%; top:78%" aria-label="Trator (Sem 5G)">
+                <i class="icon">🚜</i><span>Trator (manual)</span>
+              </button>
+              <button class="hotspot" data-key="irrigation" style="left:18%; top:72%" aria-label="Irrigação (Sem 5G)">
+                <i class="icon">💧</i><span>Irrigação básica</span>
+              </button>
+              <button class="hotspot" data-key="sensors" style="left:40%; top:64%" aria-label="Sensores (Sem 5G)">
+                <i class="icon">🧪</i><span>Sensores limitados</span>
+              </button>
+              <button class="hotspot" data-key="logistics" style="left:86%; top:61%" aria-label="Logística (Sem 5G)">
+                <i class="icon">🏚️</i><span>Armazém / Logística</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CAMADA COM 5G -->
+          <div class="layer after" id="afterLayer" aria-label="Cenário com 5G">
+            <svg viewBox="0 0 1600 900" role="img" aria-label="Fazenda com 5G">
+              <defs>
+                <linearGradient id="skyB" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#1d2231"/>
+                  <stop offset="100%" stop-color="#0a0e12"/>
+                </linearGradient>
+                <linearGradient id="fieldB" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#244333"/>
+                  <stop offset="100%" stop-color="#143225"/>
+                </linearGradient>
+              </defs>
+              <rect width="1600" height="900" fill="url(#skyB)"/>
+              <g>
+                <rect y="520" width="1600" height="380" fill="url(#fieldB)"/>
+                <!-- Talhões mais definidos (sensação de organização) -->
+                <g stroke="#2f513f" stroke-width="3" opacity=".9">
+                  <path d="M0 620 L1600 560"/>
+                  <path d="M0 700 L1600 640"/>
+                  <path d="M0 780 L1600 720"/>
+                </g>
+              </g>
+              <!-- Irrigação inteligente (gotejamento) -->
+              <g id="irrigB" transform="translate(260,620)">
+                <rect x="-120" y="0" width="240" height="10" fill="#78a88f"/>
+                <circle cx="-100" cy="-5" r="3" fill="#66d4a4" opacity=".9"/>
+                <circle cx="-50" cy="-6" r="3" fill="#66d4a4" opacity=".8"/>
+                <circle cx="0" cy="-7" r="3" fill="#66d4a4" opacity=".9"/>
+                <circle cx="50" cy="-6" r="3" fill="#66d4a4" opacity=".8"/>
+                <circle cx="100" cy="-5" r="3" fill="#66d4a4" opacity=".9"/>
+              </g>
+              <!-- Trator autônomo conectado -->
+              <g id="tractorB" transform="translate(980,680)">
+                <rect x="-40" y="-20" width="80" height="40" rx="6" fill="#5b9d79"/>
+                <rect x="-10" y="-42" width="40" height="22" rx="4" fill="#3a7e5a"/>
+                <circle cx="-25" cy="22" r="18" fill="#1b2320"/>
+                <circle cx="35" cy="22" r="18" fill="#1b2320"/>
+                <!-- Sinal de conectividade -->
+                <path d="M20 -46 q14 8 14 22" stroke="#66d4a4" stroke-width="2" fill="none"/>
+                <path d="M10 -42 q18 12 18 30" stroke="#9952b5" stroke-width="1.6" opacity=".8" fill="none"/>
+              </g>
+              <!-- Drones conectados -->
+              <g id="droneB1" transform="translate(600,260)">
+                <rect x="-20" y="-6" width="40" height="12" rx="3" fill="#cfd4ff"/>
+                <circle cx="-30" cy="0" r="6" fill="#cfd4ff"/>
+                <circle cx="30" cy="0" r="6" fill="#cfd4ff"/>
+                <path d="M0 -14 q10 10 0 20" stroke="#66d4a4" stroke-width="1.8" fill="none"/>
+              </g>
+              <g id="droneB2" transform="translate(820,220)">
+                <rect x="-18" y="-5" width="36" height="10" rx="3" fill="#cfd4ff"/>
+                <circle cx="-28" cy="0" r="5" fill="#cfd4ff"/>
+                <circle cx="28" cy="0" r="5" fill="#cfd4ff"/>
+                <path d="M0 -14 q10 10 0 20" stroke="#66d4a4" stroke-width="1.8" fill="none"/>
+              </g>
+              <!-- Torre 5G -->
+              <g id="towerB" transform="translate(220,440)">
+                <rect x="-8" y="-80" width="16" height="160" fill="#6a5a91"/>
+                <circle cx="0" cy="-90" r="8" fill="#9952b5"/>
+                <path d="M0 -90 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0" stroke="#66d4a4" stroke-width="2" fill="none"/>
+                <path d="M0 -90 m-24 0 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" stroke="#66d4a4" stroke-width="1.6" opacity=".7" fill="none"/>
+              </g>
+              <!-- Armazém inteligente -->
+              <g id="warehouseB" transform="translate(1370,520)">
+                <rect x="-80" y="-60" width="160" height="120" fill="#3b2d2d"/>
+                <polygon points="-90,-60 0,-110 90,-60" fill="#2b1f1f"/>
+                <rect x="-20" y="0" width="40" height="60" fill="#231616"/>
+                <!-- Link de dados -->
+                <path d="M-80,20 C-140,0 -220,0 -280,20" stroke="#66d4a4" stroke-width="2" fill="none" opacity=".75"/>
+              </g>
+            </svg>
+
+            <!-- Hotspots COM 5G (posições em %) -->
+            <div class="hotspots" aria-hidden="false">
+              <button class="hotspot" data-side="after" data-key="tractor" style="left:61%; top:78%" aria-label="Trator (Com 5G)">
+                <i class="icon">🚜</i><span>Trator autônomo</span>
+              </button>
+              <button class="hotspot" data-side="after" data-key="irrigation" style="left:18%; top:72%" aria-label="Irrigação (Com 5G)">
+                <i class="icon">💧</i><span>Irrigação inteligente</span>
+              </button>
+              <button class="hotspot" data-side="after" data-key="sensors" style="left:40%; top:64%" aria-label="Sensores (Com 5G)">
+                <i class="icon">🧪</i><span>Sensores em tempo real</span>
+              </button>
+              <button class="hotspot" data-side="after" data-key="drones" style="left:51%; top:30%" aria-label="Drones (Com 5G)">
+                <i class="icon">🛸</i><span>Drones conectados</span>
+              </button>
+              <button class="hotspot" data-side="after" data-key="tower" style="left:13.5%; top:51%" aria-label="Torre 5G">
+                <i class="icon">📡</i><span>Torre 5G</span>
+              </button>
+              <button class="hotspot" data-side="after" data-key="logistics" style="left:86%; top:61%" aria-label="Logística (Com 5G)">
+                <i class="icon">🏬</i><span>Logística conectada</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CONTROLES DO SLIDER -->
+          <div class="compare" aria-hidden="false">
+            <div class="compare-label label-left">Sem 5G</div>
+            <div class="compare-label label-right">Com 5G</div>
+            <div class="handle" aria-hidden="true"></div>
+            <div class="knob" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-label="Controle de comparação"></div>
+            <input type="range" class="range" id="range" min="0" max="100" value="50" aria-label="Arraste para comparar" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PAINEL LATERAL: MÉTRICAS & AÇÕES -->
+      <aside class="panel" aria-label="Métricas e ações">
+        <h2>Indicadores comparativos</h2>
+        <div class="metrics" id="metrics"></div>
+        <div class="panel-actions">
+          <button class="btn small" id="btnSem">⬅️ Focar Sem 5G</button>
+          <button class="btn small" id="btnCom">Focar Com 5G ➡️</button>
+          <button class="btn ghost small" id="btnPlay" data-playing="0">▶️ Auto-play</button>
+        </div>
+        <p class="footer">Valores ilustrativos para demonstração. Ajuste no objeto <code>DATA</code> no script conforme o seu caso (cultura, região, etc.).</p>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL REUTILIZÁVEL PARA HOTSPOTS -->
+  <dialog class="modal" id="modal">
+    <header>
+      <div class="brand">
+        <div class="logo" style="width:30px; height:30px"></div>
+        <div>
+          <h1 id="modalTitle" style="font-size:16px; margin:0"></h1>
+          <p id="modalSubtitle" style="margin:0; font-size:12px; color: var(--text-dim)"></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn ghost small" id="closeModal">✕ Fechar</button>
+      </div>
+    </header>
+    <div class="content">
+      <div class="grid">
+        <div class="card" id="modalLeft"></div>
+        <div class="card" id="modalRight"></div>
+      </div>
+      <div class="card" id="modalBottom"></div>
+    </div>
+  </dialog>
+
+  <script>
+    /* ===============================================================
+       DADOS & CONFIGURAÇÃO
+       — Valores de exemplo (ajustáveis). Cada métrica possui:
+         - label: nome
+         - unit: unidade exibida
+         - lowerIsBetter: se menor é melhor (p/ barras/deltas)
+         - baseline: Sem 5G
+         - with5G: Com 5G
+    =============================================================== */
+    const DATA = {
+      crop: 'Soja (safra demonstrativa)',
+      metrics: [
+        { key:'prod', label:'Produtividade', unit:'t/ha', lowerIsBetter:false, baseline: 3.0, with5G: 4.05 }, // +35%
+        { key:'water', label:'Uso de água', unit:'L/ha', lowerIsBetter:true, baseline: 10000, with5G: 6000 }, // -40%
+        { key:'cost', label:'Custo operacional', unit:'R$/ha', lowerIsBetter:true, baseline: 100, with5G: 75 }, // -25%
+        { key:'pest', label:'Detecção de pragas', unit:'horas', lowerIsBetter:true, baseline: 48, with5G: 8 }, // ~-83%
+      ],
+      hotspots: {
+        tractor: {
+          title: 'Trator: manual x autônomo conectado',
+          subtitle: 'Navegação, segurança e rotas otimizadas',
+          before: {
+            bullets: [
+              'Operação 100% manual com risco de fadiga.',
+              'Rotas e sobreposições pouco otimizadas (desperdício).',
+              'Sem telemetria em tempo real.'
+            ],
+          },
+          after: {
+            bullets: [
+              'Autonomia com geofencing e correção de rota.',
+              'Telemetria ao vivo via 5G para controle central.',
+              'Menos combustível e menor desgaste de implementos.'
+            ],
+          },
+          metricRefs: ['prod','cost']
+        },
+        irrigation: {
+          title: 'Irrigação: convencional x inteligência com sensores',
+          subtitle: 'Aplicação na dose certa, no local certo',
+          before: {
+            bullets: [
+              'Programação fixa (horários), sem granularidade de solo.',
+              'Maior risco de sub/ superirrigação.',
+              'Leitura manual de umidade e clima local.'
+            ],
+          },
+          after: {
+            bullets: [
+              'Sensores de solo + clima enviam dados em tempo real.',
+              'Automação por talhão e por zona, reduzindo desperdício.',
+              'Ajuste dinâmico com base em previsão e evapotranspiração.'
+            ],
+          },
+          metricRefs: ['water','prod']
+        },
+        sensors: {
+          title: 'Sensoriamento: amostragens esporádicas x rede contínua',
+          subtitle: 'Dados integrados para decisões assertivas',
+          before: {
+            bullets: [
+              'Amostras esparsas e lentas para consolidar.',
+              'Dados ficam em planilhas desconectadas.',
+              'Reação tardia a anomalias.'
+            ]
+          },
+          after: {
+            bullets: [
+              'Malha de sensores com baixa latência (5G).',
+              'Dashboard unificado e alertas automáticos.',
+              'Resposta rápida a estresse hídrico e nutrientes.'
+            ]
+          },
+          metricRefs: ['prod','water','cost']
+        },
+        drones: {
+          title: 'Drones: inspeção visual x analytics ao vivo',
+          subtitle: 'Imagens multiespectrais, IA e resposta rápida',
+          before: {
+            bullets: [
+              'Vistoria a olho humano (intervalos longos).',
+              'Dificuldade de cobertura em grandes áreas.'
+            ]
+          },
+          after: {
+            bullets: [
+              'Stream em alta resolução e identificação de pragas ao vivo.',
+              'Roteiros automáticos de varredura por talhão.'
+            ]
+          },
+          metricRefs: ['pest','prod','cost']
+        },
+        tower: {
+          title: 'Conectividade 5G na fazenda',
+          subtitle: 'Baixa latência, alta disponibilidade',
+          before: {
+            bullets: [
+              'Cobertura limitada (3G/4G) ou inexistente em áreas remotas.',
+              'Soluções offline aumentam o tempo de decisão.'
+            ]
+          },
+          after: {
+            bullets: [
+              'Backbone privado (5G SA/NSA) cobrindo toda a área produtiva.',
+              'Integração fim-a-fim: máquinas, sensores, drones e armazém.'
+            ]
+          },
+          metricRefs: ['prod','water','cost','pest']
+        },
+        logistics: {
+          title: 'Logística e pós-colheita',
+          subtitle: 'Sincronização entre colheita, transporte e armazenagem',
+          before: {
+            bullets: [
+              'Fila e ociosidade por falta de comunicação.',
+              'Registro manual de entrada/saída e umidade do grão.'
+            ]
+          },
+          after: {
+            bullets: [
+              'Agendamento dinâmico e rastreabilidade do fluxo.',
+              'Sensores de qualidade enviando dados contínuos.'
+            ]
+          },
+          metricRefs: ['cost','prod']
+        }
+      }
+    };
+
+    /* Utilidades */
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+    const fmt = (n) => {
+      if (Math.abs(n) >= 1000 && Number.isInteger(n)) return n.toLocaleString('pt-BR');
+      return (Number.isInteger(n) ? n : +n.toFixed(2)).toLocaleString('pt-BR');
+    };
+    const clamp = (v,min,max)=> Math.min(max, Math.max(min, v));
+
+    /* ===============================================================
+       RENDERIZAÇÃO: MÉTRICAS
+    =============================================================== */
+    const metricsEl = $('#metrics');
+
+    function renderMetrics(){
+      metricsEl.innerHTML = '';
+      DATA.metrics.forEach(m => {
+        const deltaRaw = ((m.with5G - m.baseline) / m.baseline) * 100; // %
+        const isGoodWhenHigher = !m.lowerIsBetter;
+        const isPositive = deltaRaw >= 0; // aumento
+        const favorable = isGoodWhenHigher ? isPositive : !isPositive; // se é bom
+        const delta = (isPositive ? '+' : '') + deltaRaw.toFixed(0) + '%';
+
+        const barA = 100; // baseline como 100%
+        const barB = clamp((m.with5G / m.baseline) * 100, 1, 250); // proporção
+
+        const div = document.createElement('div');
+        div.className = 'metric';
+        div.innerHTML = `
+          <div class="metric-header">
+            <div class="metric-title">
+              <span class="dot" style="background: ${favorable ? 'var(--accent-2)' : 'var(--danger)'}"></span>
+              <span>${m.label}</span>
+            </div>
+            <div>
+              <span class="value">Sem 5G: ${fmt(m.baseline)} ${m.unit}</span>
+            </div>
+          </div>
+          <div class="metric-header">
+            <span class="metric-title" style="opacity:.9">
+              <span class="dot" style="background: var(--accent)"></span>
+              <span>Com 5G</span>
+            </span>
+            <span class="delta ${favorable ? 'pos' : 'neg'}">${delta}</span>
+          </div>
+          <div class="bars">
+            <div class="bar" aria-label="Sem 5G">
+              <div class="fill" style="width: ${barA}%;"></div>
+            </div>
+            <div class="bar" aria-label="Com 5G">
+              <div class="fill ${favorable ? 'green' : ''}" style="width: 0%" data-target="${barB}"></div>
+            </div>
+          </div>
+        `;
+        metricsEl.appendChild(div);
+      });
+      // animar barras
+      requestAnimationFrame(() => {
+        $$('.bar .fill[data-target]').forEach(el => {
+          el.style.width = el.dataset.target + '%';
+        });
+      });
+    }
+
+    /* ===============================================================
+       SLIDER DE COMPARAÇÃO (Antes/Depois)
+    =============================================================== */
+    const viewport = $('#viewport');
+    const afterLayer = $('#afterLayer');
+    const range = $('#range');
+    const knob = $('.knob');
+    const handle = $('.handle');
+
+    function setSplit(p){
+      const val = clamp(p, 0, 100);
+      viewport.style.setProperty('--split', val + '%');
+      knob.style.left = val + '%';
+      handle.style.left = val + '%';
+      knob.setAttribute('aria-valuenow', val);
+    }
+    setSplit(+range.value);
+
+    range.addEventListener('input', (e)=> setSplit(+e.target.value));
+
+    // Arrastar pelo knob (desktop)
+    let dragging = false;
+    knob.addEventListener('pointerdown', (e)=>{ dragging = true; knob.setPointerCapture(e.pointerId); });
+    window.addEventListener('pointermove', (e)=>{
+      if(!dragging) return;
+      const rect = viewport.getBoundingClientRect();
+      const p = ((e.clientX - rect.left) / rect.width) * 100;
+      setSplit(p); range.value = clamp(p,0,100);
+    });
+    window.addEventListener('pointerup', ()=> dragging=false);
+
+    // Teclado
+    knob.tabIndex = 0;
+    knob.addEventListener('keydown', (e)=>{
+      const step = (e.shiftKey ? 10 : 2);
+      if(e.key === 'ArrowLeft') { setSplit(+range.value - step); range.value = clamp(+range.value - step, 0, 100); }
+      if(e.key === 'ArrowRight'){ setSplit(+range.value + step); range.value = clamp(+range.value + step, 0, 100); }
+    });
+
+    /* Botões rápidos */
+    $('#btnSem').addEventListener('click', ()=>{ setSplit(0); range.value = 0; });
+    $('#btnCom').addEventListener('click', ()=>{ setSplit(100); range.value = 100; });
+
+    /* Auto-play do slider */
+    let autoTimer = null; let dir = 1;
+    const btnPlay = $('#btnPlay');
+    btnPlay.addEventListener('click', ()=>{
+      const playing = btnPlay.dataset.playing === '1';
+      if(playing){ clearInterval(autoTimer); btnPlay.dataset.playing = '0'; btnPlay.textContent = '▶️ Auto-play'; return; }
+      btnPlay.dataset.playing = '1'; btnPlay.textContent = '⏸️ Pausar';
+      autoTimer = setInterval(()=>{
+        const cur = +range.value;
+        const next = cur + dir * 1.5;
+        if(next >= 100 || next <= 0) dir *= -1;
+        setSplit(clamp(next,0,100)); range.value = clamp(next,0,100);
+      }, 30);
+    });
+
+    /* ===============================================================
+       HOTSPOTS -> MODAL DE DETALHES
+    =============================================================== */
+    const modal = $('#modal');
+    const modalTitle = $('#modalTitle');
+    const modalSubtitle = $('#modalSubtitle');
+    const modalLeft = $('#modalLeft');
+    const modalRight = $('#modalRight');
+    const modalBottom = $('#modalBottom');
+    $('#closeModal').addEventListener('click', ()=> modal.close());
+
+    function openHotspot(key){
+      const h = DATA.hotspots[key];
+      if(!h) return;
+      modalTitle.textContent = h.title;
+      modalSubtitle.textContent = h.subtitle;
+
+      // Listas (antes x depois)
+      const list = (items)=> `<ul style="margin:0; padding-left:18px; display:grid; gap:6px">${items.map(li=>`<li>${li}</li>`).join('')}</ul>`;
+
+      modalLeft.innerHTML = `
+        <h3 style="margin:0 0 8px; font-size:14px">Sem 5G</h3>
+        ${list(h.before.bullets)}
+      `;
+      modalRight.innerHTML = `
+        <h3 style="margin:0 0 8px; font-size:14px">Com 5G</h3>
+        ${list(h.after.bullets)}
+      `;
+
+      // Tabela de métricas relacionadas
+      const rows = h.metricRefs.map(ref => {
+        const m = DATA.metrics.find(x=>x.key===ref);
+        const delta = ((m.with5G - m.baseline)/m.baseline)*100;
+        const favorable = (!m.lowerIsBetter ? delta>=0 : delta<0);
+        return `
+          <tr>
+            <td>${m.label}</td>
+            <td>${fmt(m.baseline)} ${m.unit}</td>
+            <td>${fmt(m.with5G)} ${m.unit}</td>
+            <td style="color:${favorable? 'var(--accent-2)' : 'var(--danger)'}">${delta>=0?'+':''}${delta.toFixed(0)}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      modalBottom.innerHTML = `
+        <h3 style="margin:0 0 8px; font-size:14px">Impacto nas métricas</h3>
+        <table class="table" aria-label="Impacto em métricas">
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      modal.showModal();
+    }
+
+    // Delegação de clique para todos os hotspots
+    $$('.hotspot').forEach(btn => btn.addEventListener('click', ()=> openHotspot(btn.dataset.key)));
+
+    /* ===============================================================
+       TOUR RÁPIDO & AÇÕES GLOBAIS
+    =============================================================== */
+    $('#btnReset').addEventListener('click', ()=>{
+      setSplit(50); range.value = 50; renderMetrics();
+    });
+
+    $('#btnTour').addEventListener('click', ()=>{
+      const msg = [
+        '💡 Arraste o controle circular no centro para comparar Sem 5G e Com 5G.',
+        '🧷 Clique nos rótulos (hotspots) como "Trator", "Irrigação" e "Drones" para ver detalhes.',
+        '📊 À direita, os indicadores mostram a variação percentual. Valores são editáveis no objeto DATA.',
+        '🎛️ Use os botões "Focar Sem 5G" e "Focar Com 5G" para ir direto ao estado desejado.'
+      ].join('\n\n');
+      alert(msg);
+    });
+
+    $('#btnFullscreen').addEventListener('click', ()=>{
+      const el = document.documentElement;
+      if(!document.fullscreenElement){ el.requestFullscreen?.(); } else { document.exitFullscreen?.(); }
+    });
+
+    // Inicializar
+    renderMetrics();
+
+  </script>
+</body>
+</html>
